@@ -43,7 +43,7 @@ SSE 事件（具名 + JSON data）：
 
 ## 版本与发布
 
-v0.1.0 仅打包 macOS arm64 sidecar，`meta.json` 的 support 如实上报；其余平台随实机验证逐个补，正式打包器拒绝占位二进制。CI 工作流 `release-plugin.yml`：推 `v<版本>` 标签或手动 dispatch，构建/校验/Release/市场三件套（release environment、XYCLOUD_PAT、OTOOLS_PUBLISH_MARKET=true）。本仓代码 MIT；无上游 Copyleft 依赖。
+v0.1.4 发布 macOS arm64 与 Windows x64 sidecar，`meta.json` 与市场平台包字段按真实产物如实上报；Windows sidecar 为 `bin/spacelensd-windows.exe`，其余平台继续不生成占位二进制。CI 工作流 `release-plugin.yml`：推 `v<版本>` 标签或手动 dispatch，构建/校验/Release/市场三件套（release environment、XYCLOUD_PAT、OTOOLS_PUBLISH_MARKET=true）。本仓代码 MIT；无上游 Copyleft 依赖。
 
 ## 非目标（v0.1）
 

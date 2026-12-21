@@ -9,8 +9,8 @@ run-name: "空间透镜 插件${{ inputs.dry_run && '验证' || '发布' }} · $
 #     补发市场时把 release_tag 填成已推的 `v<版本>`，即可复用同一个 Release，
 #     不会在仓库里多出一个指向同产物的标签。
 #
-# 本插件带 native sidecar（spacelensd 扫描服务）；v0.1 仅出 macos 资产并如实上报 supportMacos（uniplayer 先例），
-# 其余平台随实机验证逐个补（届时在此矩阵加 target + 交叉构建步骤）。
+# 本插件带 native sidecar（spacelensd 扫描服务）；当前发布 macOS arm64 与 Windows x64，
+# 其它平台继续保持未支持，避免没有真实二进制时误报。
 on:
   workflow_dispatch:
     inputs:
@@ -116,7 +116,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: oplg
+          name: oplg-macos
           path: dist-pack/
           if-no-files-found: error
           retention-days: 14
@@ -130,8 +130,47 @@ jobs:
           printf '### 插件构建完成\n- 插件：`%s`\n- 版本：`%s`\n- 平台：`macos (arm64)`\n- 允许正式发布：`%s`\n\n' "$PACKID" "$VERSION" "$PUBLISH_ENABLED" >> "$GITHUB_STEP_SUMMARY"
           cat dist-pack/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
 
+  windows:
+    runs-on: windows-2022
+    env:
+      RUSTC_WRAPPER: ""
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.release_tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Test and build frontend
+        run: npm test && npm run typecheck && npx vite build
+      - name: Build spacelensd Windows sidecar
+        run: |
+          cargo test --locked --manifest-path service/Cargo.toml
+          cargo build --locked --release --manifest-path service/Cargo.toml
+          mkdir -p bin
+          cp service/target/release/spacelensd.exe bin/spacelensd-windows.exe
+      - name: Pack Windows plugin
+        run: node scripts/pack-plugin.mjs --platforms windows --out dist-pack --version "$(node -p "JSON.parse(require('fs').readFileSync('plugin.json','utf8')).version")"
+      - name: Verify Windows plugin
+        run: node scripts/verify-plugin.mjs dist-pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oplg-windows
+          path: dist-pack/
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
-    needs: build
+    needs: [build, windows]
     if: ${{ needs.build.outputs.validate_release == 'true' }}
     runs-on: ubuntu-latest
     environment: release
@@ -154,11 +193,21 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: oplg
+          pattern: oplg-*
           path: release-assets
 
       - name: 发布前重新验证产物
-        run: node scripts/verify-plugin.mjs release-assets
+        run: |
+          node scripts/verify-plugin.mjs release-assets/oplg-macos
+          node scripts/verify-plugin.mjs release-assets/oplg-windows
+      - name: 生成平台元数据
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          Path('release-assets/meta.json').write_text(json.dumps({'platforms': ['macos', 'windows']}, ensure_ascii=False) + '\n')
+          PY
 
       - name: 检查市场凭证配置（不发送凭证、不上架）
         if: ${{ needs.build.outputs.market_requested == 'true' }}
@@ -194,7 +243,7 @@ jobs:
               --title "空间透镜 插件 v${RELEASE_VERSION}" \
               --notes "${{ github.event.repository.name }} v${RELEASE_VERSION}"
           fi
-          gh release upload "$RELEASE_TAG" release-assets/*.oplg --clobber
+          gh release upload "$RELEASE_TAG" release-assets/oplg-*/*.oplg --clobber
 
       # OIDC 获取和使用在同一进程完成，秘密不经过 job outputs 或 artifact。
       - name: 授权并提交市场
@@ -210,9 +259,9 @@ jobs:
           OTOOLS_MARKET_API: ${{ vars.OTOOLS_MARKET_API || 'https://otools-api.lingyun.net/api/v1/otools/plugin/publish' }}
           RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
           RELEASE_VERSION: ${{ needs.build.outputs.version }}
-          PLUGIN_MANIFEST: release-assets/plugin.json
-          # 单合包（packageMode=0，仅 macos 资产、supportMacos 如实上报）。
-          PLATFORM_PACKAGES: '0'
+          PLUGIN_MANIFEST: release-assets/oplg-macos/plugin.json
+          # macOS + Windows 平台包，客户端按当前宿主平台优先下载。
+          PLATFORM_PACKAGES: '1'
           PACK_META: release-assets/meta.json
         run: node scripts/publish-market.mjs
 

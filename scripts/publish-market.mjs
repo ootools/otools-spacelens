@@ -117,7 +117,7 @@ export function marketPayload(manifest,repo,tag,version,extras={}) {
     // 六平台分包：每个平台/架构一个包，客户端优先下载平台包，失败回退合包。
     payload.packageMode=1;
     delete payload.packageUrl;
-    for (const target of PLATFORM_TARGETS) {
+    for (const target of PLATFORM_TARGETS.filter((target) => platforms.includes(target.suffix))) {
       payload[target.field]=`${base}/${platformPackageName(manifest.packid,version,target.suffix)}`;
     }
   } else {

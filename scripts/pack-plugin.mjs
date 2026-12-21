@@ -38,6 +38,12 @@ function flag(name) {
 }
 
 /** 平台后缀 → 市场支持标志组 */
+export function artifactName(packid, version, suffixes, dev = false) {
+  if (dev) return `${packid}-${version}-dev-${suffixes[0]}.oplg`;
+  const suffix = suffixes.length === 1 ? `-${suffixes[0]}` : '';
+  return `${packid}-${version}${suffix}.oplg`;
+}
+
 export const SUPPORT_FIELDS = {
   macos: 'supportMacos',
   'macos-intel': 'supportMacos',
@@ -153,7 +159,7 @@ function main() {
   }
 
   const devSuffix = dev ? `-dev-${platforms[0]}` : '';
-  const outputName = perPlatform ? `${packid}-${version}-${platforms[0]}${devSuffix}.oplg` : `${packid}-${version}${devSuffix}.oplg`;
+  const outputName = artifactName(packid, version, platforms, dev);
   const output = path.join(artifactDir, outputName);
 
   // 手写 ZIP（不引第三方库，CI 只要有 node 就能打包）

@@ -1,7 +1,7 @@
 {
   "name": "otools-spacelens",
   "private": true,
-  "version": "0.1.3",
+  "version": "0.1.4",
   "type": "module",
   "description": "SpaceSniffer-style disk usage treemap viewer for OTools.",
   "license": "MIT",
@@ -15,7 +15,7 @@
     "preview": "node scripts/serve-dist.mjs 6583",
     "pack": "npm run build && node scripts/pack-plugin.mjs && node scripts/verify-plugin.mjs",
     "verify": "node scripts/verify-plugin.mjs",
-    "test": "node --test scripts/publish-market.test.mjs scripts/release-policy.test.mjs scripts/verify-plugin.test.mjs scripts/i18n-parity.test.mjs",
+    "test": "node --test scripts/publish-market.test.mjs scripts/windows-market.test.mjs scripts/release-policy.test.mjs scripts/verify-plugin.test.mjs scripts/i18n-parity.test.mjs",
     "test:src": "node --test --experimental-strip-types \"src/**/*.test.ts\"",
     "market:preflight": "node scripts/publish-market.mjs preflight",
     "smoke": "node scripts/smoke-spacelensd.mjs"

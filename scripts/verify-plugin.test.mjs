@@ -45,3 +45,8 @@ test('端到端：verify-plugin.mjs 对 v0.1.3 式 manifest 直接拒收', () =>
   assert.equal(proc.status, 1);
   assert.match(proc.stderr, /仅大小写不同/);
 });
+
+test('formal Windows package keeps the platform suffix in its artifact name', async () => {
+  const { artifactName } = await import('./pack-plugin.mjs');
+  assert.equal(artifactName('otools-spacelens', '0.1.4', ['windows'], false), 'otools-spacelens-0.1.4-windows.oplg');
+});

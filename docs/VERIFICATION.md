@@ -1,6 +1,6 @@
-# 验证记录（v0.1.0）
+# 验证记录（v0.1.4）
 
-本机：macOS arm64，Node 22，Rust stable。所有命令均在仓库根执行（Rust 部分在 `service/`）。
+本机：Windows x64，Node 22，Rust stable。所有命令均在仓库根执行（Rust 部分在 `service/`）。
 
 ## 已通过
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | `no_proxy='*' npm install` | 依赖可安装（Clash 代理会拦截 npm） |
 | `cd service && cargo test` | 7 项 Rust 单测：初始化校验、HTTP 鉴权/query token 回退、扫描聚合、取消、空目录 |
-| `cd service && cargo build --release` | 产出 1.6MB `spacelensd`，已复制为 `bin/spacelensd-macos` 并 ad-hoc 签名 |
+| `cd service && cargo build --release` | Windows x64 产出 `spacelensd.exe`，已复制为 `bin/spacelensd-windows.exe` |
 | `npm run test:src` | 17 项前端单测：字节格式化、分类映射、大小色阶与对比文字、乱序 delta 聚合/筛选、squarify 面积守恒/不重叠 |
 | `npm test` | 25 项脚本测试：i18n 八语种 parity、verify 重复键/大小写变体、发布策略、市场 payload |
 | `npm run build` | `vue-tsc --noEmit` + Vite 构建成功（约 103KB JS / 6KB CSS） |
@@ -18,9 +18,13 @@
 | `npm run test:src` | 23 项前端单测（列表排序与筛选、大小色阶深度渐变与描边） |
 | 浏览器 `?mock=1` | 合成树流式渲染，嵌套树图、筛选栏、面包屑、Tooltip、状态栏、动画均正常；大小色阶模式实测：6 档图例 + 矩形按体积着色；列表模式实测：6 列排序/占比/打开按钮、窄面板不溢出、占比与状态栏统计随扫描实时更新 |
 
+## Windows x64 本机包
+
+`npm run build`、`npm test`、`cargo test --locked --manifest-path service/Cargo.toml`、`cargo build --locked --release --manifest-path service/Cargo.toml`、`node scripts/pack-plugin.mjs --platforms windows --version 0.1.4` 与 `node scripts/verify-plugin.mjs dist-pack` 已通过；包内包含 `bin/spacelensd-windows.exe`，`supportWindows=true`。
+
 ## 未做（需 CI / 真机）
 
-- Windows / Linux 二进制与宿主实机验证（本机只有 macOS arm64）。
+- macOS arm64 CI 与 OTools 宿主实机验证仍需在对应环境完成；本机已构建并校验 Windows x64 sidecar。
 - 宿主内端到端：sidecar 由真实 OTools 宿主 spawn、选目录、打开文件夹。sidecar API 依赖宿主 main 的实现，旧宿主会显示能力缺失提示。
 - 市场发布：本次未 push、未打 tag、未上架（共享状态操作）。
 
