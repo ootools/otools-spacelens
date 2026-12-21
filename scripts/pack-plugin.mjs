@@ -176,7 +176,7 @@ function main() {
     packid,
     uuid: manifest.uuid,
     version,
-    output,
+    output: outputName,
     entries: entries.length,
     totalBytes: entries.reduce((sum, item) => sum + item.data.length, 0),
     mode: dev ? 'development' : 'formal',
